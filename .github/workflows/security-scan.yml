@@ -1,4 +1,4 @@
-# Security Static Analysis - CodeQL security scanning
+# OWASP-aligned static checks: dependency audit (A06) + CodeQL (multiple categories)
 name: Security Scan
 
 on:
@@ -12,6 +12,30 @@ on:
     - cron: "0 2 * * 0"
 
 jobs:
+  # A06:2021 Vulnerable and outdated components
+  npm-audit:
+    name: NPM dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Use Node.js 20.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20.x"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Block only on critical in prod tree; high/moderate often require major upgrades (Nest 11, etc.).
+      - name: Audit production dependencies (critical)
+        run: npm audit --audit-level=critical --omit=dev
+
+      - name: Audit production dependencies (high — informational)
+        run: npm audit --audit-level=high --omit=dev || true
+
   codeql-analysis:
     name: CodeQL Security Analysis
     runs-on: ubuntu-latest
@@ -30,10 +54,9 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@v2
+        uses: github/codeql-action/init@v3
         with:
           languages: ${{ matrix.language }}
-          # Override default queries with security-focused ones
           queries: security-extended,security-and-quality
 
       - name: Use Node.js 20.x
@@ -49,6 +72,6 @@ jobs:
         run: npm run build --if-present
 
       - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@v2
+        uses: github/codeql-action/analyze@v3
         with:
           category: "/language:${{matrix.language}}"

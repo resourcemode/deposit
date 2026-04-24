@@ -55,9 +55,7 @@ export class TimeDepositSeeder {
     return deposit;
   }
 
-  private async createWithdrawals(
-    deposits: TimeDepositEntity[],
-  ): Promise<void> {
+  private async createWithdrawals(deposits: TimeDepositEntity[]): Promise<void> {
     if (!deposits.length) return;
 
     const withdrawals: Withdrawal[] = [];

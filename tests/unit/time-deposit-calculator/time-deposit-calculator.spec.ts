@@ -1,6 +1,7 @@
 import { TimeDepositCalculator } from "../../../src/modules/time-deposits/domain/services/time-deposit-calculator.service";
 import { TimeDeposit } from "../../../src/modules/time-deposits/domain/models/time-deposit.model";
 import { PlanType } from "../../../src/modules/time-deposits/domain/models/plan.enum";
+import { PlanStrategyFactory } from "../../../src/modules/time-deposits/domain/strategies/plan-strategy-factory";
 import { Decimal } from "decimal.js";
 
 describe("TimeDepositCalculator", () => {
@@ -161,6 +162,23 @@ describe("TimeDepositCalculator", () => {
 
       // Assert
       expect(deposit.balance.equals(initialBalance)).toBeTruthy();
+    });
+
+    it("should leave balance unchanged when strategy throws", () => {
+      const spy = jest.spyOn(PlanStrategyFactory, "getStrategy").mockReturnValue({
+        calculateInterest: () => {
+          throw new Error("calc");
+        },
+      } as never);
+      const errSpy = jest.spyOn(console, "error").mockImplementation(() => {
+        // suppress test noise
+      });
+      const deposit = new TimeDeposit(1, PlanType.BASIC, "1000", 31);
+      const before = deposit.balance;
+      calculator.updateBalance([deposit]);
+      expect(deposit.balance.equals(before)).toBe(true);
+      errSpy.mockRestore();
+      spy.mockRestore();
     });
   });
 });

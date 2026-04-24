@@ -1,6 +1,7 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import { TypeOrmModule, getDataSourceToken } from "@nestjs/typeorm";
-import { ConfigModule } from "@nestjs/config";
+import { ConfigModule, ConfigService } from "@nestjs/config";
+import { buildTypeOrmModuleOptions } from "../../src/config/typeorm.config";
 import { TimeDepositService } from "../../src/modules/time-deposits/application/services/time-deposit.service";
 import { TimeDepositEntity } from "../../src/modules/time-deposits/domain/entities/time-deposit.entity";
 import { Withdrawal } from "../../src/modules/time-deposits/domain/entities/withdrawal.entity";
@@ -12,8 +13,6 @@ import { PlanType } from "../../src/modules/time-deposits/domain/models/plan.enu
 import { SeederService } from "../../src/modules/time-deposits/infrastructure/seeder/seeder.service";
 import { TimeDepositSeeder } from "../../src/modules/time-deposits/infrastructure/seeder/time-deposit.seeder";
 import { DataSource } from "typeorm";
-import { TimeDepositCalculator } from "../../src/modules/time-deposits/domain/services/time-deposit-calculator.service";
-
 // Increase Jest timeout for database operations
 jest.setTimeout(30000);
 
@@ -22,7 +21,6 @@ describe("TimeDepositService Integration", () => {
   let repository: TimeDepositRepository;
   let module: TestingModule;
   let dataSource: DataSource;
-  let calculator: TimeDepositCalculator;
 
   beforeAll(async () => {
     module = await Test.createTestingModule({
@@ -31,16 +29,14 @@ describe("TimeDepositService Integration", () => {
           isGlobal: true,
           envFilePath: ".env.test",
         }),
-        TypeOrmModule.forRoot({
-          type: "postgres",
-          host: process.env.DATABASE_HOST || "localhost",
-          port: parseInt(process.env.DATABASE_PORT || "5432"),
-          username: process.env.DATABASE_USERNAME || "postgres",
-          password: process.env.DATABASE_PASSWORD || "postgres",
-          database: process.env.DATABASE_NAME || "timedeposits",
-          entities: [TimeDepositEntity, Withdrawal],
-          synchronize: true,
-          extra: { trustServerCertificate: true },
+        TypeOrmModule.forRootAsync({
+          imports: [ConfigModule],
+          useFactory: (configService: ConfigService) => ({
+            ...buildTypeOrmModuleOptions(configService),
+            // Always apply schema via migrations in tests (not sync), matching production.
+            synchronize: false,
+          }),
+          inject: [ConfigService],
         }),
         TypeOrmModule.forFeature([TimeDepositEntity, Withdrawal]),
       ],
@@ -48,7 +44,6 @@ describe("TimeDepositService Integration", () => {
         TimeDepositService,
         TimeDepositSeeder,
         SeederService,
-        TimeDepositCalculator,
         {
           provide: TIME_DEPOSIT_REPOSITORY,
           useClass: TimeDepositRepository,
@@ -58,9 +53,9 @@ describe("TimeDepositService Integration", () => {
 
     service = module.get<TimeDepositService>(TimeDepositService);
     repository = module.get<TimeDepositRepository>(TIME_DEPOSIT_REPOSITORY);
-    calculator = module.get<TimeDepositCalculator>(TimeDepositCalculator);
     const seeder = module.get<SeederService>(SeederService);
     dataSource = module.get<DataSource>(getDataSourceToken());
+    await dataSource.runMigrations();
 
     // Clear database and seed with test data
     try {
@@ -91,12 +86,7 @@ describe("TimeDepositService Integration", () => {
     it("should save and retrieve deposits", async () => {
       // Create test data with unique identifiers
       const basicDeposit = new Deposit(null, "basic", new Decimal(1000), 30);
-      const premiumDeposit = new Deposit(
-        null,
-        "premium",
-        new Decimal(2000),
-        60,
-      );
+      const premiumDeposit = new Deposit(null, "premium", new Decimal(2000), 60);
 
       // Save to database through repository and get saved instances with IDs
       const savedBasic = await repository.save(basicDeposit);
@@ -150,15 +140,11 @@ describe("TimeDepositService Integration", () => {
       // Verify our specific test deposit got updated correctly
       const updatedDeposit = await repository.findById(testDeposit.id);
       expect(updatedDeposit).not.toBeNull();
-      expect(
-        updatedDeposit.balance.greaterThan(new Decimal(1000)),
-      ).toBeTruthy(); // Just check it increased
+      expect(updatedDeposit.balance.greaterThan(new Decimal(1000))).toBeTruthy(); // Just check it increased
 
       // Verify other deposits were also updated
       expect(updatedDeposits.length).toBeGreaterThan(0);
-      expect(updatedDeposits.every((d) => d.balance instanceof Decimal)).toBe(
-        true,
-      );
+      expect(updatedDeposits.every((d) => d.balance instanceof Decimal)).toBe(true);
     });
 
     it("should return null for non-existent deposit", async () => {
@@ -189,9 +175,9 @@ describe("TimeDepositService Integration", () => {
       const depositWithWithdrawals = await service.findById(saved.id);
       expect(depositWithWithdrawals).toBeDefined();
       expect(depositWithWithdrawals?.withdrawals).toHaveLength(1);
-      expect(
-        depositWithWithdrawals?.withdrawals[0].amount instanceof Decimal,
-      ).toBe(true);
+      expect(depositWithWithdrawals?.withdrawals[0].amount instanceof Decimal).toBe(
+        true,
+      );
       expect(
         depositWithWithdrawals?.withdrawals[0].amount.equals(new Decimal(200)),
       ).toBe(true);

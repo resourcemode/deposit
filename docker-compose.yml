@@ -22,7 +22,7 @@ services:
       - ./nest-cli.json:/app/nest-cli.json
       - ./docker-entrypoint.sh:/app/docker-entrypoint.sh
     command: >-
-      sh -c "chmod +x /app/docker-entrypoint.sh && /app/docker-entrypoint.sh npm run seed && npm run start:dev"
+      sh -c "chmod +x /app/docker-entrypoint.sh && /app/docker-entrypoint.sh sh -c 'npm run migration:run && npm run seed && npm run start:dev'"
     networks:
       - time-deposit-network
 

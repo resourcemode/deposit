@@ -1,5 +1,4 @@
 import { TimeDeposit } from "../models/time-deposit.model";
-import { Decimal } from "decimal.js";
 import { PlanType } from "../models/plan.enum";
 import { PlanStrategyFactory } from "../strategies/plan-strategy-factory";
 
@@ -32,10 +31,8 @@ export class TimeDepositCalculator {
         // Add the interest to the balance
         deposit.balance = deposit.balance.plus(roundedInterestAmount);
       } catch (error) {
-        console.error(
-          `Error calculating interest for deposit: ${deposit.id}`,
-          error,
-        );
+        // eslint-disable-next-line no-console -- domain layer; avoid coupling to Nest Logger
+        console.error(`Error calculating interest for deposit: ${deposit.id}`, error);
         // In case of error, don't modify the deposit balance
       }
     });

@@ -12,12 +12,7 @@ describe("Plan Strategy Tests", () => {
     const strategy = new BasicPlanStrategy();
 
     it("should apply interest for deposits with > 30 days", () => {
-      const deposit = new TimeDeposit(
-        1,
-        PlanType.BASIC,
-        new Decimal("1000"),
-        31,
-      );
+      const deposit = new TimeDeposit(1, PlanType.BASIC, new Decimal("1000"), 31);
       const interest = strategy.calculateInterest(deposit);
 
       // Formula-based calculation: principal * (annual_rate / 12)
@@ -30,12 +25,7 @@ describe("Plan Strategy Tests", () => {
     });
 
     it("should not apply interest for deposits with <= 30 days", () => {
-      const deposit = new TimeDeposit(
-        1,
-        PlanType.BASIC,
-        new Decimal("1000"),
-        30,
-      );
+      const deposit = new TimeDeposit(1, PlanType.BASIC, new Decimal("1000"), 30);
       const interest = strategy.calculateInterest(deposit);
 
       expect(interest.toNumber()).toBe(0);
@@ -46,12 +36,7 @@ describe("Plan Strategy Tests", () => {
     const strategy = new PremiumPlanStrategy();
 
     it("should apply interest for deposits with > 45 days", () => {
-      const deposit = new TimeDeposit(
-        1,
-        PlanType.PREMIUM,
-        new Decimal("1000"),
-        46,
-      );
+      const deposit = new TimeDeposit(1, PlanType.PREMIUM, new Decimal("1000"), 46);
       const interest = strategy.calculateInterest(deposit);
 
       // Formula-based calculation: principal * (annual_rate / 12)
@@ -64,12 +49,7 @@ describe("Plan Strategy Tests", () => {
     });
 
     it("should not apply interest for deposits with <= 45 days", () => {
-      const deposit = new TimeDeposit(
-        1,
-        PlanType.PREMIUM,
-        new Decimal("1000"),
-        45,
-      );
+      const deposit = new TimeDeposit(1, PlanType.PREMIUM, new Decimal("1000"), 45);
       const interest = strategy.calculateInterest(deposit);
 
       expect(interest.toNumber()).toBe(0);
@@ -80,12 +60,7 @@ describe("Plan Strategy Tests", () => {
     const strategy = new StudentPlanStrategy();
 
     it("should apply interest for deposits with > 30 days and < 366 days", () => {
-      const deposit = new TimeDeposit(
-        1,
-        PlanType.STUDENT,
-        new Decimal("1000"),
-        100,
-      );
+      const deposit = new TimeDeposit(1, PlanType.STUDENT, new Decimal("1000"), 100);
       const interest = strategy.calculateInterest(deposit);
 
       // Formula-based calculation: principal * (annual_rate / 12)
@@ -98,24 +73,14 @@ describe("Plan Strategy Tests", () => {
     });
 
     it("should not apply interest for deposits with >= 366 days", () => {
-      const deposit = new TimeDeposit(
-        1,
-        PlanType.STUDENT,
-        new Decimal("1000"),
-        366,
-      );
+      const deposit = new TimeDeposit(1, PlanType.STUDENT, new Decimal("1000"), 366);
       const interest = strategy.calculateInterest(deposit);
 
       expect(interest.toNumber()).toBe(0);
     });
 
     it("should not apply interest for deposits with <= 30 days", () => {
-      const deposit = new TimeDeposit(
-        1,
-        PlanType.STUDENT,
-        new Decimal("1000"),
-        30,
-      );
+      const deposit = new TimeDeposit(1, PlanType.STUDENT, new Decimal("1000"), 30);
       const interest = strategy.calculateInterest(deposit);
 
       expect(interest.toNumber()).toBe(0);
@@ -139,8 +104,7 @@ describe("Plan Strategy Tests", () => {
     });
 
     it("should return null for unknown plan type", () => {
-      // @ts-ignore - Testing invalid input
-      const strategy = PlanStrategyFactory.getStrategy("unknown");
+      const strategy = PlanStrategyFactory.getStrategy("unknown" as PlanType);
       expect(strategy).toBeNull();
     });
   });
@@ -198,9 +162,7 @@ describe("Plan Strategy Tests", () => {
       ).toBeTruthy();
 
       // Check basic plan with <= 30 days doesn't get interest
-      expect(
-        deposits[3].balance.equals(new Decimal(initialBalances[3])),
-      ).toBeTruthy();
+      expect(deposits[3].balance.equals(new Decimal(initialBalances[3]))).toBeTruthy();
     });
   });
 });

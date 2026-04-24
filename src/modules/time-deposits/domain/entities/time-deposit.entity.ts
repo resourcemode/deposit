@@ -1,5 +1,6 @@
 import { Entity, Column, PrimaryGeneratedColumn, OneToMany } from "typeorm";
 import { Decimal } from "decimal.js";
+import { Withdrawal } from "./withdrawal.entity";
 
 @Entity("timeDeposits")
 export class TimeDepositEntity {
@@ -25,5 +26,5 @@ export class TimeDepositEntity {
   balance: Decimal;
 
   @OneToMany("Withdrawal", "timeDeposit")
-  withdrawals: any[];
+  withdrawals: Withdrawal[];
 }

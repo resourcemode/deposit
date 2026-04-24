@@ -40,9 +40,6 @@ export class StudentPlanStrategy implements IPlanCalculationStrategy {
    */
   isEligibleForInterest(deposit: TimeDeposit): boolean {
     // Student plans need < 366 days and more than minimum days
-    return (
-      deposit.days < PLAN_DAY_REQUIREMENTS[PlanType.STUDENT] &&
-      deposit.days > 30
-    ); // Minimum days requirement
+    return deposit.days < PLAN_DAY_REQUIREMENTS[PlanType.STUDENT] && deposit.days > 30; // Minimum days requirement
   }
 }

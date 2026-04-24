@@ -1,6 +1,13 @@
 import { TimeDeposit } from "./time-deposit.model";
 import { Withdrawal } from "../entities/withdrawal.entity";
+import { TimeDepositEntity } from "../entities/time-deposit.entity";
 import { Decimal } from "decimal.js";
+
+/** Row shape from TypeORM (withdrawals optional until relations are loaded). */
+export type TimeDepositEntityLike = Pick<
+  TimeDepositEntity,
+  "id" | "planType" | "balance" | "days"
+> & { withdrawals?: Withdrawal[] };
 
 /**
  * Domain model for TimeDeposit
@@ -27,7 +34,7 @@ export class Deposit extends TimeDeposit {
   /**
    * Creates a Deposit instance from a database entity
    */
-  static fromEntity(entity: any): Deposit {
+  static fromEntity(entity: TimeDepositEntityLike): Deposit {
     // Entity balance should already be a Decimal thanks to TypeORM transformer
     return new Deposit(
       entity.id,
@@ -41,7 +48,7 @@ export class Deposit extends TimeDeposit {
   /**
    * Converts this domain model to a format suitable for database storage
    */
-  toEntity(): any {
+  toEntity(): TimeDepositEntityLike & { withdrawals: Withdrawal[] } {
     return {
       id: this.id,
       planType: this.planType,

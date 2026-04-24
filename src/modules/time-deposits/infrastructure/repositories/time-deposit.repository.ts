@@ -45,9 +45,7 @@ export class TimeDepositRepository implements ITimeDepositRepository {
 
   async saveMany(timeDeposits: Deposit[]): Promise<Deposit[]> {
     // Convert domain models to entity objects
-    const entityData = timeDeposits.map((timeDeposit) =>
-      timeDeposit.toEntity(),
-    );
+    const entityData = timeDeposits.map((timeDeposit) => timeDeposit.toEntity());
     // Save entities and convert back to domain models
     const savedEntities = await this.timeDepositRepository.save(entityData);
     return savedEntities.map((entity) => Deposit.fromEntity(entity));

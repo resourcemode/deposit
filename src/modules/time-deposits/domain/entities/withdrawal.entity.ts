@@ -1,11 +1,6 @@
-import {
-  Entity,
-  Column,
-  PrimaryGeneratedColumn,
-  ManyToOne,
-  JoinColumn,
-} from "typeorm";
+import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, JoinColumn } from "typeorm";
 import { Decimal } from "decimal.js";
+import type { TimeDepositEntity } from "./time-deposit.entity";
 
 @Entity("withdrawals")
 export class Withdrawal {
@@ -32,5 +27,5 @@ export class Withdrawal {
 
   @ManyToOne("TimeDepositEntity", "withdrawals")
   @JoinColumn({ name: "timeDepositId" })
-  timeDeposit: any;
+  timeDeposit?: TimeDepositEntity;
 }
